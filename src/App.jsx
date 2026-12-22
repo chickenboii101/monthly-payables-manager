@@ -485,18 +485,19 @@ const App = () => {
           theme={activeTheme}
         />
 
-        <PayableTable
-          payables={monthPayables}
-          currencyCode={currencyCode}
-          onEdit={(item) => {
-            setEditingPayable(item);
-            setShowPayableModal(true);
-          }}
-          onMarkPaid={(item) => setPayingPayable(item)}
-          onPreviewReceipt={(item) => setPreviewPayable(item)}
-          onStopRecurring={handleOpenStopRecurring}
-          onDelete={handleDeletePayable}
-        />
+       <PayableTable
+  payables={monthPayables}
+  currencyCode={currencyCode}
+  theme={activeTheme}
+  onEdit={(item) => {
+    setEditingPayable(item);
+    setShowPayableModal(true);
+  }}
+  onMarkPaid={(item) => setPayingPayable(item)}
+  onPreviewReceipt={(item) => setPreviewPayable(item)}
+  onStopRecurring={handleOpenStopRecurring}
+  onDelete={handleDeletePayable}
+/>
 
         {showPayableModal && (
           <PayableModal
