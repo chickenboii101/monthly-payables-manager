@@ -1,175 +1,214 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 
-const toDateInput = (value) => {
-  const d = value ? new Date(value) : new Date();
-  if (Number.isNaN(d.getTime())) return new Date().toISOString().slice(0, 10);
-  return d.toISOString().slice(0, 10);
+const DEFAULT_CATEGORIES = [
+  'Utilities',
+  'Rent / Mortgage',
+  'Internet / Phone',
+  'Insurance',
+  'Subscriptions',
+  'Loans',
+  'Groceries',
+  'Other',
+];
+
+const buildInitialForm = (payable, defaultMonth) => {
+  const monthKey = payable?.monthKey || defaultMonth || '';
+  const fallbackDate = monthKey ? `${monthKey}-01` : '';
+
+  return {
+    name: payable?.name || '',
+    category: payable?.category || 'Utilities',
+    amount: payable?.amount ?? '',
+    dueDate: payable?.dueDate || fallbackDate,
+    monthKey,
+    notes: payable?.notes || '',
+    isRecurring: Boolean(payable?.isRecurring),
+    recurringId: payable?.recurringId || '',
+    recurringEndMonth: payable?.recurringEndMonth || '',
+    paid: Boolean(payable?.paid),
+    status: payable?.status || (payable?.paid ? 'Paid' : 'Unpaid'),
+  };
 };
 
-const PayableModal = ({ payable, defaultMonth, onAdd, onEdit, onSave, onClose }) => {
-  const [name, setName] = useState(payable?.name || '');
-  const [amount, setAmount] = useState(payable?.amount ?? '');
-  const [dueDate, setDueDate] = useState(() => toDateInput(payable?.dueDate));
-  const [category, setCategory] = useState(payable?.category || 'Utilities');
-  const [notes, setNotes] = useState(payable?.notes || '');
-  const [isRecurring, setIsRecurring] = useState(Boolean(payable?.isRecurring));
-  const [recurringEndMonth, setRecurringEndMonth] = useState(payable?.recurringEndMonth || '');
+const PayableModal = ({
+  payable,
+  defaultMonth,
+  theme = 'night',
+  onSave,
+  onAdd,
+  onClose,
+}) => {
+  const isDay = theme === 'day';
+  const [form, setForm] = useState(() => buildInitialForm(payable, defaultMonth));
+
+  useEffect(() => {
+    setForm(buildInitialForm(payable, defaultMonth));
+  }, [payable, defaultMonth]);
+
+  const handleChange = (field, value) => {
+    setForm((prev) => ({ ...prev, [field]: value }));
+  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    const monthKey = payable?.monthKey || defaultMonth || dueDate.slice(0, 7);
+    const trimmedName = form.name.trim();
+    if (!trimmedName) return;
+
+    const numericAmount = Number(form.amount);
+    const derivedMonthKey =
+      form.dueDate && form.dueDate.length >= 7
+        ? form.dueDate.slice(0, 7)
+        : form.monthKey || defaultMonth;
+
     const payload = {
-      ...payable,
-      name: name.trim() || 'Untitled Bill',
-      amount: Number(amount) || 0,
-      dueDate,
-      monthKey,
-      category,
-      notes,
-      isRecurring,
-      recurringId: isRecurring
-        ? payable?.recurringId || `rec-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
-        : null,
-      recurringEndMonth: isRecurring ? recurringEndMonth || null : null,
+      ...(payable || {}),
+      name: trimmedName,
+      category: form.category || 'Other',
+      amount: Number.isFinite(numericAmount) ? numericAmount : 0,
+      dueDate: form.dueDate,
+      monthKey: derivedMonthKey,
+      notes: form.notes.trim(),
+      isRecurring: Boolean(form.isRecurring),
+      recurringId: form.isRecurring
+        ? form.recurringId || `rec-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
+        : '',
+      recurringEndMonth: form.isRecurring ? form.recurringEndMonth || '' : '',
       paid: Boolean(payable?.paid),
-      status: payable?.status || 'Unpaid',
+      status: payable?.paid ? 'Paid' : 'Unpaid',
     };
 
-    if (payable && typeof onEdit === 'function') {
-      onEdit(payload);
-    } else if (typeof onSave === 'function') {
-      onSave(payload);
-    } else if (typeof onAdd === 'function') {
-      onAdd(payload);
-    }
-    onClose?.();
+    const submitHandler = onSave || onAdd;
+    submitHandler?.(payload);
   };
+
+  const panelClass = isDay
+    ? 'border-slate-200 bg-white text-slate-900'
+    : 'border-slate-700 bg-[#14141c] text-slate-100';
+
+  const labelClass = isDay ? 'text-slate-700' : 'text-slate-300';
+
+  const inputClass = isDay
+    ? 'border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 focus:border-violet-500 focus:outline-none'
+    : 'border-slate-700 bg-[#1b1b26] text-white placeholder:text-slate-500 focus:border-violet-500 focus:outline-none';
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
       onClick={onClose}
-      role="dialog"
-      aria-modal="true"
     >
       <form
         onSubmit={handleSubmit}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-lg bg-white p-5 shadow-xl space-y-3"
+        className={`w-full max-w-lg rounded-2xl border p-5 shadow-2xl space-y-4 ${panelClass}`}
       >
-        <div className="flex items-center justify-between border-b pb-2">
-          <h2 className="text-lg font-semibold text-slate-900">
-            {payable ? 'Edit Payable' : 'Add Payable'}
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-semibold">
+            {payable ? 'Edit Bill' : 'Add Bill'}
           </h2>
           <button
             type="button"
             onClick={onClose}
-            className="rounded px-2 py-1 text-sm text-slate-600 hover:bg-slate-100"
+            className={`rounded-lg px-2 py-1 text-sm ${
+              isDay
+                ? 'text-slate-500 hover:bg-slate-100 hover:text-slate-900'
+                : 'text-slate-400 hover:bg-slate-800 hover:text-white'
+            }`}
           >
-            Close
+            ✕
           </button>
         </div>
 
-        <label className="block space-y-1">
-          <span className="text-sm font-medium text-slate-700">Name</span>
-          <input
-            type="text"
-            placeholder="e.g. Electric Bill"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            required
-            className="w-full rounded border border-slate-300 px-3 py-2 text-sm"
-          />
-        </label>
-
-        <label className="block space-y-1">
-          <span className="text-sm font-medium text-slate-700">Amount</span>
-          <input
-            type="number"
-            step="0.01"
-            placeholder="0.00"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            required
-            className="w-full rounded border border-slate-300 px-3 py-2 text-sm"
-          />
-        </label>
-
-        <label className="block space-y-1">
-          <span className="text-sm font-medium text-slate-700">Due Date</span>
-          <input
-            type="date"
-            value={dueDate}
-            onChange={(e) => setDueDate(e.target.value)}
-            required
-            className="w-full rounded border border-slate-300 px-3 py-2 text-sm"
-          />
-        </label>
-
-        <label className="block space-y-1">
-          <span className="text-sm font-medium text-slate-700">Category</span>
-          <select
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-            className="w-full rounded border border-slate-300 px-3 py-2 text-sm"
-          >
-            <option value="Utilities">Utilities</option>
-            <option value="Rent">Rent</option>
-            <option value="Internet">Internet</option>
-            <option value="Loans">Loans</option>
-            <option value="Subscriptions">Subscriptions</option>
-            <option value="Other">Other</option>
-          </select>
-        </label>
-
-        <label className="block space-y-1">
-          <span className="text-sm font-medium text-slate-700">Notes</span>
-          <textarea
-            placeholder="Optional notes"
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            rows={2}
-            className="w-full rounded border border-slate-300 px-3 py-2 text-sm"
-          />
-        </label>
-
-        <label className="flex items-center gap-2 text-sm text-slate-700">
-          <input
-            type="checkbox"
-            checked={isRecurring}
-            onChange={(e) => setIsRecurring(e.target.checked)}
-            className="rounded border-slate-300"
-          />
-          Recurring monthly (goes on every month until stopped)
-        </label>
-
-        {isRecurring && (
-          <label className="block space-y-1">
-            <span className="text-sm font-medium text-slate-700">
-              Stop recurring from (optional)
-            </span>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <label className="block space-y-1 sm:col-span-2">
+            <span className={`text-xs font-medium ${labelClass}`}>Bill Name</span>
             <input
-              type="month"
-              value={recurringEndMonth}
-              onChange={(e) => setRecurringEndMonth(e.target.value)}
-              className="w-full rounded border border-slate-300 px-3 py-2 text-sm"
+              type="text"
+              value={form.name}
+              onChange={(e) => handleChange('name', e.target.value)}
+              placeholder="e.g. Electric Bill, Fiber Internet"
+              required
+              className={`w-full rounded-lg border px-3 py-2 text-sm ${inputClass}`}
             />
           </label>
-        )}
+
+          <label className="block space-y-1">
+            <span className={`text-xs font-medium ${labelClass}`}>Category</span>
+            <select
+              value={form.category}
+              onChange={(e) => handleChange('category', e.target.value)}
+              className={`w-full rounded-lg border px-3 py-2 text-sm ${inputClass}`}
+            >
+              {DEFAULT_CATEGORIES.map((cat) => (
+                <option key={cat} value={cat}>
+                  {cat}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="block space-y-1">
+            <span className={`text-xs font-medium ${labelClass}`}>Amount</span>
+            <input
+              type="number"
+              step="0.01"
+              min="0"
+              value={form.amount}
+              onChange={(e) => handleChange('amount', e.target.value)}
+              placeholder="0.00"
+              required
+              className={`w-full rounded-lg border px-3 py-2 text-sm ${inputClass}`}
+            />
+          </label>
+
+          <label className="block space-y-1 sm:col-span-2">
+            <span className={`text-xs font-medium ${labelClass}`}>Due Date</span>
+            <input
+              type="date"
+              value={form.dueDate}
+              onChange={(e) => handleChange('dueDate', e.target.value)}
+              className={`w-full rounded-lg border px-3 py-2 text-sm ${inputClass}`}
+            />
+          </label>
+
+          <label className="block space-y-1 sm:col-span-2">
+            <span className={`text-xs font-medium ${labelClass}`}>Notes</span>
+            <textarea
+              rows={2}
+              value={form.notes}
+              onChange={(e) => handleChange('notes', e.target.value)}
+              placeholder="Account number, reference, etc."
+              className={`w-full rounded-lg border px-3 py-2 text-sm ${inputClass}`}
+            />
+          </label>
+
+          <label className="flex items-center gap-2.5 sm:col-span-2 pt-1 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={form.isRecurring}
+              onChange={(e) => handleChange('isRecurring', e.target.checked)}
+              className="h-4 w-4 rounded border-slate-600 text-violet-600 focus:ring-violet-500"
+            />
+            <span className={`text-sm ${labelClass}`}>Repeat monthly</span>
+          </label>
+        </div>
 
         <div className="flex justify-end gap-2 pt-2">
           <button
             type="button"
             onClick={onClose}
-            className="rounded border px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50"
+            className={`rounded-lg border px-4 py-2 text-sm font-medium ${
+              isDay
+                ? 'border-slate-300 text-slate-700 hover:bg-slate-50'
+                : 'border-slate-700 text-slate-300 hover:bg-slate-800'
+            }`}
           >
             Cancel
           </button>
           <button
             type="submit"
-            className="rounded bg-blue-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-blue-700"
+            className="rounded-lg bg-violet-600 px-4 py-2 text-sm font-medium text-white hover:bg-violet-500"
           >
-            {payable ? 'Save' : 'Add'}
+            {payable ? 'Save Changes' : 'Add Bill'}
           </button>
         </div>
       </form>

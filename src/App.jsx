@@ -502,6 +502,7 @@ const App = () => {
           <PayableModal
             payable={editingPayable}
             defaultMonth={selectedMonth}
+            theme={activeTheme}
             onSave={handleSavePayable}
             onAdd={handleSavePayable}
             onClose={() => {
@@ -519,13 +520,17 @@ const App = () => {
             <form
               onSubmit={handleConfirmStopRecurring}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-sm rounded-2xl border border-slate-700 bg-[#14141c] p-5 text-slate-100 shadow-2xl space-y-4"
+              className={`w-full max-w-sm rounded-2xl border p-5 shadow-2xl space-y-4 ${
+                isDay
+                  ? 'border-slate-200 bg-white text-slate-900'
+                  : 'border-slate-700 bg-[#14141c] text-slate-100'
+              }`}
             >
-              <h2 className="text-lg font-semibold text-white">
+              <h2 className="text-lg font-semibold">
                 Stop Recurring — {stoppingItem.name}
               </h2>
               <label className="block space-y-1.5">
-                <span className="text-sm font-medium text-slate-300">
+                <span className={`text-sm font-medium ${isDay ? 'text-slate-700' : 'text-slate-300'}`}>
                   Stop from month (removes unpaid entries from this month onward)
                 </span>
                 <input
@@ -533,14 +538,22 @@ const App = () => {
                   value={stopFromMonth}
                   onChange={(e) => setStopFromMonth(e.target.value)}
                   required
-                  className="w-full rounded-lg border border-slate-700 bg-[#1b1b26] px-3 py-2 text-sm text-white"
+                  className={`w-full rounded-lg border px-3 py-2 text-sm ${
+                    isDay
+                      ? 'border-slate-300 bg-white text-slate-900'
+                      : 'border-slate-700 bg-[#1b1b26] text-white'
+                  }`}
                 />
               </label>
               <div className="flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setStoppingItem(null)}
-                  className="rounded-lg border border-slate-700 px-3 py-1.5 text-sm text-slate-300"
+                  className={`rounded-lg border px-3 py-1.5 text-sm ${
+                    isDay
+                      ? 'border-slate-300 text-slate-700 hover:bg-slate-50'
+                      : 'border-slate-700 text-slate-300 hover:bg-slate-800'
+                  }`}
                 >
                   Cancel
                 </button>
@@ -558,6 +571,7 @@ const App = () => {
         {payingPayable && (
           <MarkPaidModal
             payable={payingPayable}
+            theme={activeTheme}
             onMarkPaid={handleMarkPaid}
             onClose={() => setPayingPayable(null)}
           />
@@ -567,6 +581,7 @@ const App = () => {
           <ReceiptPreview
             payable={previewPayable}
             receipt={previewPayable.receipt || previewPayable}
+            theme={activeTheme}
             onClose={() => setPreviewPayable(null)}
           />
         )}

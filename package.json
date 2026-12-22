@@ -3,10 +3,28 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "main": "electron/main.cjs",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "app:start": "npm run build && electron .",
+    "app:build": "npm run build && electron-builder --win portable"
+  },
+  "build": {
+    "appId": "com.chickenboii101.monthlypayables",
+    "productName": "Monthly Payables Manager",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*"
+    ],
+    "win": {
+      "target": "portable",
+      "icon": "public/logo.png"
+    }
   },
   "dependencies": {
     "react": "^18.2.0",
@@ -17,11 +35,14 @@
     "@tailwindcss/typography": "^0.5.9",
     "@vitejs/plugin-react": "^4.0.0",
     "autoprefixer": "^10.4.14",
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8",
     "postcss": "^8.4.21",
     "tailwindcss": "^3.3.2",
     "vite": "^4.3.9"
   },
   "allowScripts": {
-    "esbuild@0.18.20": true
+    "esbuild@0.18.20": true,
+    "electron@33.4.11": true
   }
 }

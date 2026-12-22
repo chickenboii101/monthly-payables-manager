@@ -1,3 +1,27 @@
-node_modules
-dist
+# Dependencies
+node_modules/
+
+# Production & Electron build outputs
+dist/
+dist-electron/
+release/
+build/
+out/
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.log
+
+# Local environment files
+.env
+.env.local
+.env.*.local
+
+# OS & editor files
 .DS_Store
+Thumbs.db
+.vscode/
+.idea/
