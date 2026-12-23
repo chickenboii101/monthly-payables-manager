@@ -116,6 +116,11 @@ const App = () => {
   const activeTheme = themeMode === 'system' ? systemTheme : themeMode;
   const isDay = activeTheme === 'day';
 
+  useEffect(() => {
+    document.documentElement.dataset.theme = activeTheme;
+    document.documentElement.style.colorScheme = isDay ? 'light' : 'dark';
+  }, [activeTheme, isDay]);
+
   const handleChangeTheme = (mode) => {
     setThemeMode(mode);
     try {
@@ -358,8 +363,10 @@ const App = () => {
 
   return (
     <div
-      className={`min-h-screen flex ${
-        isDay ? 'bg-slate-100 text-slate-900' : 'bg-[#0c0c12] text-slate-100'
+      className={`min-h-screen w-full max-w-full overflow-x-clip flex ${
+        isDay
+          ? 'theme-day bg-slate-100 text-slate-900'
+          : 'theme-night bg-[#0c0c12] text-slate-100'
       }`}
     >
       {/* Left Sidebar */}
@@ -408,9 +415,9 @@ const App = () => {
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 p-4 md:p-6 max-w-6xl mx-auto space-y-5">
+      <main className="flex-1 min-w-0 w-full max-w-6xl mx-auto overflow-x-clip p-4 md:p-6 space-y-5">
         <header className="flex flex-wrap items-center justify-between gap-3">
-          <div>
+          <div className="min-w-0">
             <h1 className="text-2xl font-bold">Monthly Payables Manager</h1>
             <p className={`text-xs ${isDay ? 'text-slate-500' : 'text-slate-400'}`}>
               Local bills, receipts, and recurring schedule
@@ -466,38 +473,40 @@ const App = () => {
 
         {notice && (
           <div className="flex items-center justify-between gap-3 rounded-xl border border-violet-500/40 bg-violet-950/50 px-4 py-2.5 text-sm text-violet-100">
-            <span>{notice}</span>
+            <span className="min-w-0 break-words">{notice}</span>
             <button
               type="button"
               onClick={() => setNotice('')}
-              className="text-xs font-medium text-violet-300 hover:underline"
+              className="shrink-0 text-xs font-medium text-violet-300 hover:underline"
             >
               Dismiss
             </button>
           </div>
         )}
 
-        <SummaryCards
+        <div className="min-w-0 max-w-full overflow-x-clip">
+          <SummaryCards
+            payables={monthPayables}
+            currencyCode={currencyCode}
+            selectedMonth={selectedMonth}
+            onAddBill={openAddModal}
+            theme={activeTheme}
+          />
+        </div>
+
+        <PayableTable
           payables={monthPayables}
           currencyCode={currencyCode}
-          selectedMonth={selectedMonth}
-          onAddBill={openAddModal}
           theme={activeTheme}
+          onEdit={(item) => {
+            setEditingPayable(item);
+            setShowPayableModal(true);
+          }}
+          onMarkPaid={(item) => setPayingPayable(item)}
+          onPreviewReceipt={(item) => setPreviewPayable(item)}
+          onStopRecurring={handleOpenStopRecurring}
+          onDelete={handleDeletePayable}
         />
-
-       <PayableTable
-  payables={monthPayables}
-  currencyCode={currencyCode}
-  theme={activeTheme}
-  onEdit={(item) => {
-    setEditingPayable(item);
-    setShowPayableModal(true);
-  }}
-  onMarkPaid={(item) => setPayingPayable(item)}
-  onPreviewReceipt={(item) => setPreviewPayable(item)}
-  onStopRecurring={handleOpenStopRecurring}
-  onDelete={handleDeletePayable}
-/>
 
         {showPayableModal && (
           <PayableModal

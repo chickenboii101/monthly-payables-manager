@@ -46,7 +46,8 @@ const compressReceipt = (file) =>
     img.src = url;
   });
 
-const MarkPaidModal = ({ payable, onMarkPaid, onClose }) => {
+const MarkPaidModal = ({ payable, theme = 'night', onMarkPaid, onClose }) => {
+  const isDay = theme === 'day';
   const [paidDate, setPaidDate] = useState(() => toDateInputValue(payable?.paidDate));
   const [receipt, setReceipt] = useState(payable?.receipt ?? payable?.image ?? null);
   const [isDragActive, setIsDragActive] = useState(false);
@@ -104,7 +105,7 @@ const MarkPaidModal = ({ payable, onMarkPaid, onClose }) => {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -113,29 +114,51 @@ const MarkPaidModal = ({ payable, onMarkPaid, onClose }) => {
       <form
         onSubmit={handleSubmit}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-lg bg-white p-5 shadow-xl space-y-4"
+        className={`w-full max-w-md rounded-xl border p-5 shadow-2xl space-y-4 ${
+          isDay
+            ? 'border-slate-200 bg-white text-slate-900'
+            : 'border-slate-700 bg-[#14141c] text-slate-100'
+        }`}
       >
-        <div className="flex items-center justify-between border-b pb-2">
-          <h2 className="text-lg font-semibold text-slate-900">
+        <div
+          className={`flex items-center justify-between border-b pb-2 ${
+            isDay ? 'border-slate-200' : 'border-slate-800'
+          }`}
+        >
+          <h2 className="text-lg font-semibold">
             Mark as Paid{payable?.name ? ` — ${payable.name}` : ''}
           </h2>
           <button
             type="button"
             onClick={onClose}
-            className="rounded px-2 py-1 text-sm text-slate-600 hover:bg-slate-100"
+            className={`rounded px-2 py-1 text-sm ${
+              isDay
+                ? 'text-slate-600 hover:bg-slate-100'
+                : 'text-slate-300 hover:bg-slate-800'
+            }`}
           >
             Close
           </button>
         </div>
 
         <label className="block space-y-1">
-          <span className="text-sm font-medium text-slate-700">Paid Date</span>
+          <span
+            className={`text-sm font-medium ${
+              isDay ? 'text-slate-700' : 'text-slate-300'
+            }`}
+          >
+            Paid Date
+          </span>
           <input
             type="date"
             value={paidDate}
             onChange={(e) => setPaidDate(e.target.value)}
             required
-            className="w-full rounded border border-slate-300 px-3 py-2 text-sm"
+            className={`w-full rounded-lg border px-3 py-2 text-sm ${
+              isDay
+                ? 'border-slate-300 bg-white text-slate-900'
+                : 'border-slate-700 bg-[#1b1b26] text-slate-100'
+            }`}
           />
         </label>
 
@@ -146,32 +169,53 @@ const MarkPaidModal = ({ payable, onMarkPaid, onClose }) => {
           }}
           onDragLeave={() => setIsDragActive(false)}
           onDrop={handleDrop}
-          className={`rounded border-2 border-dashed p-4 text-center transition ${
-            isDragActive ? 'border-blue-500 bg-blue-50' : 'border-slate-300 bg-slate-50'
+          className={`rounded-lg border-2 border-dashed p-4 text-center transition ${
+            isDragActive
+              ? isDay
+                ? 'border-blue-500 bg-blue-50'
+                : 'border-violet-500 bg-violet-950/30'
+              : isDay
+                ? 'border-slate-300 bg-slate-50'
+                : 'border-slate-700 bg-[#191924]'
           }`}
         >
-          <p className="text-sm text-slate-700">
+          <p
+            className={`text-sm ${
+              isDay ? 'text-slate-700' : 'text-slate-300'
+            }`}
+          >
             Drag and drop a receipt image here, or{' '}
-            <label className="cursor-pointer font-medium text-blue-600 hover:underline">
+            <label
+              className={`cursor-pointer font-medium hover:underline ${
+                isDay ? 'text-blue-600' : 'text-violet-400'
+              }`}
+            >
               choose file
               <input
                 type="file"
                 accept="image/*"
-                capture="environment"
                 className="hidden"
                 onChange={(e) => handleFile(e.target.files?.[0])}
               />
             </label>
           </p>
           {receipt && (
-            <p className="mt-1 text-xs text-slate-500">
+            <p
+              className={`mt-1 text-xs ${
+                isDay ? 'text-slate-500' : 'text-slate-400'
+              }`}
+            >
               {receipt.name || 'receipt-image'}
             </p>
           )}
         </div>
 
         {previewUrl && (
-          <div className="flex justify-center rounded bg-slate-100 p-2">
+          <div
+            className={`flex justify-center rounded-lg p-2 ${
+              isDay ? 'bg-slate-100' : 'bg-[#191924]'
+            }`}
+          >
             <img
               src={previewUrl}
               alt="Receipt preview"
@@ -180,20 +224,32 @@ const MarkPaidModal = ({ payable, onMarkPaid, onClose }) => {
           </div>
         )}
 
-        {error && <p className="text-xs text-red-600">{error}</p>}
+        {error && (
+          <p
+            className={`text-xs ${
+              isDay ? 'text-red-600' : 'text-rose-400'
+            }`}
+          >
+            {error}
+          </p>
+        )}
 
         <div className="flex justify-end gap-2 pt-2">
           <button
             type="button"
             onClick={onClose}
-            className="rounded border px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50"
+            className={`rounded-lg border px-3 py-1.5 text-sm ${
+              isDay
+                ? 'border-slate-300 text-slate-700 hover:bg-slate-50'
+                : 'border-slate-700 text-slate-300 hover:bg-slate-800'
+            }`}
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={processing}
-            className="rounded bg-emerald-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+            className="rounded-lg bg-emerald-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
           >
             {processing ? 'Processing...' : 'Mark as Paid'}
           </button>

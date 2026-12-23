@@ -2,9 +2,12 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Mobile safe areas & touch polish */
+/* Mobile safe areas, overflow guard & touch polish */
 html,
-body {
+body,
+#root {
+  max-width: 100%;
+  overflow-x: clip;
   overscroll-behavior-y: none;
   -webkit-tap-highlight-color: transparent;
 }
@@ -19,11 +22,24 @@ body {
 /* Smooth horizontal scrolling for wide tables without breaking table layout */
 .table-scroll-wrap {
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
 }
 
-/* Prevent iOS Safari auto-zoom on form controls */
+/* Match native date/month pickers to active theme */
+.theme-day input[type="date"],
+.theme-day input[type="month"] {
+  color-scheme: light;
+}
+
+.theme-night input[type="date"],
+.theme-night input[type="month"] {
+  color-scheme: dark;
+}
+
+/* Prevent iOS Safari / Android WebView auto-zoom on form controls */
 @media (max-width: 768px) {
   input,
   select,
